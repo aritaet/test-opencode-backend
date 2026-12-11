@@ -1,0 +1,40 @@
+// Prisma schema — User model for phone-number authentication.
+// Run: npx prisma migrate dev  (or `npm run db:migrate` in production)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(cuid())
+  phoneNumber  String    @unique @map("phone_number") // strictly 09XXXXXXXXX
+  passwordHash String?   @map("password_hash")        // Argon2id, null until set
+  passwordSetAt DateTime? @map("password_set_at")
+  lastLoginAt  DateTime? @map("last_login_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  authEvents AuthEvent[]
+
+  @@map("users")
+}
+
+model AuthEvent {
+  id        String   @id @default(cuid())
+  userId    String?  @map("user_id")
+  phoneMask String?  @map("phone_mask") // masked, e.g. 0912***6789
+  type      String                 // LOGIN_SUCCESS | LOGIN_FAILURE | OTP_REQUESTED | OTP_VERIFY_FAILED | OTP_VERIFIED | PASSWORD_SET | PASSWORD_CHANGE_FAILED | PASSWORD_RESET | SESSION_INVALIDATED | USER_IDENTIFIED
+  ip        String?
+  userAgent String?  @map("user_agent")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@index([type, createdAt])
+  @@map("auth_events")
+}
