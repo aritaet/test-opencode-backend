@@ -3,7 +3,7 @@ import { getRedis } from '../lib/redis';
 import { config } from '../lib/config';
 
 export interface SessionData {
-  userId: string;
+  userId: number; // Prisma User.id (Int); stored as a string in Redis, parsed back here
   createdAt: number; // epoch ms — anchor for the 90-day absolute cap
   ip?: string | null;
   ua?: string | null;
@@ -15,7 +15,7 @@ function sessionKey(sessionId: string): string {
   return `session:${sessionId}`;
 }
 
-function userSessionsKey(userId: string): string {
+function userSessionsKey(userId: string | number): string {
   return `user:sessions:${userId}`;
 }
 
@@ -38,13 +38,13 @@ export function generateSessionId(): string {
 }
 
 /** Store a new session + index it under the user; returns the raw session data written. */
-export async function createSession(userId: string, meta?: { ip?: string | null; ua?: string | null }): Promise<{ sessionId: string; data: SessionData }> {
+export async function createSession(userId: number, meta?: { ip?: string | null; ua?: string | null }): Promise<{ sessionId: string; data: SessionData }> {
   const sessionId = generateSessionId();
   const data: SessionData = { userId, createdAt: Date.now(), ip: meta?.ip ?? null, ua: meta?.ua ?? null };
 
   const pipeline = getRedis().multi();
   const fields: Record<string, string> = {
-    userId: data.userId,
+    userId: String(data.userId), // Redis stores strings; parsed back in loadAndRefreshSession
     createdAt: String(data.createdAt),
     ip: data.ip ?? '',
     ua: data.ua ?? '',
@@ -77,7 +77,7 @@ export async function loadAndRefreshSession(sessionId: string): Promise<SessionD
 
   if (!map.userId || !map.createdAt) return null;
   return {
-    userId: map.userId,
+    userId: Number(map.userId), // string in Redis → Int (matches Prisma User.id)
     createdAt: Number(map.createdAt),
     ip: map.ip || null,
     ua: map.ua || null,
@@ -96,7 +96,7 @@ export async function destroySession(sessionId: string): Promise<void> {
  * Invalidate all of a user's sessions except the given one (password-reset security requirement).
  * Keeps `exceptSessionId` alive; destroys the rest.
  */
-export async function invalidateUserSessionsExcept(userId: string, exceptSessionId: string): Promise<number> {
+export async function invalidateUserSessionsExcept(userId: number, exceptSessionId: string): Promise<number> {
   const redis = getRedis();
   const ids = await redis.smembers(userSessionsKey(userId));
   let destroyed = 0;

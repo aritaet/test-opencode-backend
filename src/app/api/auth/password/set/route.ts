@@ -6,7 +6,7 @@ import { getDb, recordAuthEvent } from '@/lib/db';
 import { jsonError, jsonOk, parseJsonBody, isAllowedOrigin } from '@/lib/http';
 
 /** Shared session gate for authenticated password endpoints. Returns the user row or a response. */
-async function requireUserSession(request: Request): Promise<{ sessionId: string; userId: string; hasPassword: boolean } | NextResponse> {
+async function requireUserSession(request: Request): Promise<{ sessionId: string; userId: number; hasPassword: boolean } | NextResponse> {
   const sessionId = readSessionIdFromRequest(request);
   if (!sessionId) return jsonError(401, 'NO_SESSION', 'Not authenticated.');
 

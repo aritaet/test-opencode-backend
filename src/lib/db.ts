@@ -13,7 +13,7 @@ export function getDb(): PrismaClient {
 }
 
 export interface AuthEventInput {
-  userId?: string | null;
+  userId?: number | null;
   phoneMask?: string | null;
   type: string;
   ip?: string | null;

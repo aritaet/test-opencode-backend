@@ -3,7 +3,8 @@ CREATE SCHEMA IF NOT EXISTS "public";
 
 -- CreateTable users
 CREATE TABLE "users" (
-    "id" TEXT NOT NULL,
+    "id" SERIAL NOT NULL,
+    "name" TEXT,
     "phone_number" TEXT NOT NULL,
     "password_hash" TEXT,
     "password_set_at" TIMESTAMP(3),
@@ -24,7 +25,7 @@ ALTER TABLE "users" ADD CONSTRAINT "users_phone_number_check"
 -- CreateTable auth_events
 CREATE TABLE "auth_events" (
     "id" TEXT NOT NULL,
-    "user_id" TEXT,
+    "user_id" INTEGER,
     "phone_mask" TEXT,
     "type" TEXT NOT NULL,
     "ip" TEXT,

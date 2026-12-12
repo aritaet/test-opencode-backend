@@ -184,7 +184,7 @@ export const openapiSpec = {
         responses: {
           200: { description: 'وضعیت سشن.', content: { 'application/json': { schema: {
             type: 'object',
-            properties: { ok: { type: 'boolean' }, authenticated: { type: 'boolean' }, userId: { type: 'string', nullable: true }, hasPassword: { type: 'boolean' } },
+            properties: { ok: { type: 'boolean' }, authenticated: { type: 'boolean' }, userId: { type: 'integer', nullable: true }, hasPassword: { type: 'boolean' } },
           } } } },
         },
       },
